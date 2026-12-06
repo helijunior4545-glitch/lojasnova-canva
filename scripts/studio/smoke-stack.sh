@@ -29,11 +29,13 @@ docker run --rm --network "$net" -e DATABASE_URL="$dburl" -e DIRECT_URL="$dburl"
 echo "[smoke] Checking migration ledger"
 docker exec -e PGPASSWORD="$password" "$db" psql -h 127.0.0.1 -w -U supabase_admin -d canvas -v ON_ERROR_STOP=1 -Atqc 'SELECT CASE WHEN count(*) > 0 AND count(*) FILTER (WHERE finished_at IS NULL AND rolled_back_at IS NULL) = 0 THEN 1 ELSE 0 END FROM public._prisma_migrations' | grep -qx 1
 docker exec -i -e PGPASSWORD="$password" "$db" psql -h 127.0.0.1 -w -U supabase_admin -d canvas -v ON_ERROR_STOP=1 < deploy/studio/roles.sql
-# These limited grants are for a disposable boot probe, not a production policy.
+# Staging-only candidate; never apply to a shared or production database.
 docker exec -i -e PGPASSWORD="$password" "$db" psql -h 127.0.0.1 -w -U supabase_admin -d canvas -v ON_ERROR_STOP=1 -v pw="$restpassword" <<'SQL'
 ALTER ROLE canvas_authenticator PASSWORD :'pw';
-GRANT SELECT ON public."UserProduct" TO canvas_api;
 SQL
+echo "[smoke] Verifying staging grants and transactional editor fixture"
+docker exec -i -e PGPASSWORD="$password" "$db" psql -h 127.0.0.1 -w -U supabase_admin -d canvas -v ON_ERROR_STOP=1 < deploy/studio/editor-staging-grants.sql
+docker exec -i -e PGPASSWORD="$password" "$db" psql -h 127.0.0.1 -w -U supabase_admin -d canvas -v ON_ERROR_STOP=1 < deploy/studio/editor-staging-test.sql
 docker run -d --name "$rest" --network "$net" --network-alias postgrest -e PGRST_DB_URI="postgresql://canvas_authenticator:$restpassword@db:5432/canvas" -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=canvas_anonymous -e PGRST_JWT_SECRET="$signing" postgrest/postgrest:v12.2.12 >/dev/null
 echo "[smoke] Starting application"
 token="$(docker run --rm --entrypoint node -e CANVAS_POSTGREST_JWT_SECRET="$signing" "$image" scripts/studio/postgrest-token.mjs)"
