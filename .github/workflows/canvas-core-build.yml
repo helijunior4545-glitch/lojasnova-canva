@@ -30,3 +30,56 @@ jobs:
         env:
           CANVAS_DISPOSABLE_SMOKE: 'true'
         run: bash scripts/studio/smoke-stack.sh canvas-core:ci
+
+  studio-image:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+      statuses: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          submodules: false
+      - name: Build native ARM64 Studio image
+        run: |
+          docker build --platform linux/arm64 \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --tag canvas-core:ci .
+      - name: Verify native image revision and runtime contract
+        run: |
+          set -euo pipefail
+          test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' canvas-core:ci)" = linux/arm64
+          test "$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' canvas-core:ci)" = "$GITHUB_SHA"
+          docker run --rm --network none --entrypoint sh canvas-core:ci -c 'test "$(id -u):$(id -g)" = 10001:10001 && test "$(pnpm --version)" = 9.14.4 && test ! -d /app/packages/sdk-components-animation/src && test ! -d /app/packages/sdk-components-animation/private-src'
+      - name: Verify Studio configuration and project authorization
+        run: |
+          docker run --rm --network none --entrypoint node canvas-core:ci --experimental-strip-types --test scripts/studio/config.test.mjs scripts/studio/ingress-plan.test.mjs scripts/studio/login-return-to.test.mjs scripts/studio/release-gate.test.mjs
+          docker run --rm --network none --entrypoint pnpm canvas-core:ci --filter=@webstudio-is/trpc-interface exec vitest run src/authorize/project.server.test.ts
+      - name: Validate native disposable database and application stack
+        env:
+          CANVAS_DISPOSABLE_SMOKE: 'true'
+        run: bash scripts/studio/smoke-stack.sh canvas-core:ci
+      - name: Publish the tested image by commit and register its digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          image="ghcr.io/${GITHUB_REPOSITORY,,}-studio-web"
+          tag="$image:$GITHUB_SHA"
+          metadata=$(mktemp)
+          trap 'rm -f "$metadata"; docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker tag canvas-core:ci "$tag"
+          docker push "$tag" | tee "$metadata"
+          digest=$(sed -nE 's/^.*digest: (sha256:[0-9a-f]{64}) size:.*$/\1/p' "$metadata")
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" \
+            -f state=success -f context=lojasnova/studio-web \
+            -f description='Tested ARM64 Studio image published' \
+            -f target_url="https://$image@$digest" >/dev/null

@@ -12,7 +12,15 @@
     "validationRequired": true,
     "sourceRevisionPolicy": "full SHA with successful Studio checks and core build",
     "privateStagingGate": "node scripts/studio/release-gate.mjs <full-commit-sha>",
-    "imageRevisionLabel": "org.opencontainers.image.revision"
+    "imageRevisionLabel": "org.opencontainers.image.revision",
+    "studioImage": {
+      "registry": "ghcr.io/helijunior4545-glitch/lojasnova-canva-studio-web",
+      "platform": "linux/arm64",
+      "tag": "full-source-sha",
+      "commitStatusContext": "lojasnova/studio-web",
+      "deploymentReference": "immutable sha256 manifest digest",
+      "publicationRequiresNativeSmoke": true
+    }
   },
   "runtime": {
     "port": 8000,
