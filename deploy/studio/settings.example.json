@@ -33,7 +33,8 @@
       "CANVAS_STORAGE_MODE": "local",
       "CANVAS_DATA_DIR": "/data/canvas",
       "CANVAS_REPLICAS": "1",
-      "MAX_UPLOAD_SIZE": "10"
+      "MAX_UPLOAD_SIZE": "10",
+      "CANVAS_PUBLISH_MODE": "disabled"
     }
   },
   "secrets": [

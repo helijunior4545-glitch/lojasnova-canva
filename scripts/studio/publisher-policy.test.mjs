@@ -1,0 +1,12 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {validatePublisher} from "./publisher-policy.mjs";
+const valid={CANVAS_PUBLISH_MODE:"studio",TRPC_SERVER_URL:"https://publisher.example.org/trpc",CANVAS_PUBLISHER_ORIGIN:"https://publisher.example.org",TRPC_SERVER_API_TOKEN:"synthetic-only-service-token-for-tests",PUBLISHER_HOST:"sites.example.org"};
+test("disabled by default",()=>assert.deepEqual(validatePublisher({}),[]));
+test("disabled mode refuses remote service",()=>assert.ok(validatePublisher({TRPC_SERVER_URL:valid.TRPC_SERVER_URL}).length));
+test("accepts configured studio contract",()=>assert.deepEqual(validatePublisher(valid),[]));
+test("rejects untrusted service origin",()=>assert.ok(validatePublisher({...valid,TRPC_SERVER_URL:"https://other.example.org"}).length));
+test("rejects insecure remote transport",()=>assert.ok(validatePublisher({...valid,TRPC_SERVER_URL:"http://publisher.example.org"}).length));
+test("rejects inherited publication hostname",()=>assert.ok(validatePublisher({...valid,PUBLISHER_HOST:"sites.wstd.work"}).length));
+test("rejects missing or weak service token",()=>assert.ok(validatePublisher({...valid,TRPC_SERVER_API_TOKEN:"test"}).length));
+test("rejects unsupported mode",()=>assert.ok(validatePublisher({CANVAS_PUBLISH_MODE:"legacy"}).length));
