@@ -1,7 +1,6 @@
 import type { AppContext } from "../context/context.server";
 import type { AuthPermit, ProjectPermit } from "./project-permits";
 import type { Role } from "./role";
-import memoize from "memoize";
 import { getProjectPlanFeatures } from "../context/project-plan.server";
 
 type Relation = Role;
@@ -55,6 +54,7 @@ const check = async (
       .select("id")
       .eq("id", input.id)
       .eq("userId", subjectSet.id)
+      .eq("isDeleted", false)
       .maybeSingle();
     if (row.error) {
       throw row.error;
@@ -95,7 +95,8 @@ const check = async (
 
   const row = await postgrestClient
     .from("AuthorizationToken")
-    .select("token")
+    .select("token, project:Project!inner(id)")
+    .eq("project.isDeleted", false)
     .eq("token", subjectSet.id)
     .eq("projectId", input.id)
     .in("relation", [...permitToRelationRewrite[input.permit]])
@@ -108,13 +109,7 @@ const check = async (
   return { allowed: row.data !== null };
 };
 
-// doesn't work in cloudflare workers
-const memoizedCheck = memoize(check, {
-  // Short TTL so plan downgrades propagate quickly. No cache invalidation
-  // hook exists yet — keep this low until one is added.
-  maxAge: 10 * 1000,
-  cacheKey: ([_context, input]) => JSON.stringify(input),
-});
+// Authorization is deliberately queried fresh: revocations must not be cached across requests.
 
 type AuthInfo =
   | {
@@ -154,7 +149,7 @@ export const checkProjectPermit = async ({
     }
 
     checks.push(
-      memoizedCheck(postgrestClient, {
+      check(postgrestClient, {
         namespace,
         id: projectId,
         subjectSet: {
@@ -169,7 +164,7 @@ export const checkProjectPermit = async ({
   // Check if the user is allowed to access the project
   if (authInfo.type === "user") {
     checks.push(
-      memoizedCheck(postgrestClient, {
+      check(postgrestClient, {
         subjectSet: {
           namespace: "User",
           id: authInfo.userId,
@@ -236,7 +231,7 @@ export const hasProjectPermit = async (
   // Direct project owners are not affected.
   if (authorization.type === "user") {
     // "own" permit is only granted to direct project owners.
-    // They are unaffected by downgrade. This call is memoized.
+    // They are unaffected by downgrade.
     const isOwner = await checkProjectPermit({
       projectId: props.projectId,
       permit: "own",

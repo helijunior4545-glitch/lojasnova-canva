@@ -1,0 +1,5 @@
+# V1.1-rc11 — project authorization freshness
+
+The authorization layer previously cached user/token permit decisions globally for ten seconds. Remove that cache so subsequent authorization checks query the database after membership or token revocation. Direct owner checks now filter soft-deleted projects; token checks use an inner project relationship and filter soft-deleted projects. Workspace authorization already filters removed memberships and deleted workspaces/projects in its SQL view.
+
+Add regression tests for member and token revocation, owner filtering and unrelated users. The core image CI runs the existing authorization suite and these tests in an isolated container. This tests the application permission boundary with mocked PostgREST, not end-to-end tenant isolation, actual OAuth, or concurrent revocation during an already authorized write. A shared database service token still does not implement per-user RLS. No public deployment is approved. Fresh authorization adds database queries and should be measured on staging.

@@ -161,8 +161,7 @@ describe("isRolePermitted", () => {
 
 const server = createTestServer();
 
-// Each test uses a unique projectId so the memoized `check()` doesn't
-// return a cached result from a previous test.
+// Unique project IDs keep fixtures independent.
 const uid = () => `proj-${Math.random().toString(36).slice(2)}`;
 
 const makeUserCtx = (userId = "user-1", maxWorkspaces = 5): AppContext =>
@@ -491,5 +490,67 @@ describe("getProjectPermit (msw)", () => {
       ctx
     );
     expect(permit).toBeUndefined();
+  });
+});
+
+describe("Studio authorization freshness and tenant boundaries", () => {
+  const client = testContext.postgrest.client;
+  test("revoked workspace access is denied on the next check", async () => {
+    const projectId = uid();
+    let member = true;
+    server.use(
+      db.get("Project", () => json(null)),
+      db.get("WorkspaceProjectAuthorization", ({ request }) => {
+        const url = new URL(request.url);
+        expect(url.searchParams.get("userId")).toBe("eq.member");
+        expect(url.searchParams.get("projectId")).toBe("eq." + projectId);
+        return json(member ? [{ relation: "editors" }] : []);
+      })
+    );
+    const args = { projectId, permit: "edit", authInfo: { type: "user", userId: "member" }, postgrestClient: client } as const;
+    expect(await checkProjectPermit(args)).toBe(true);
+    member = false;
+    expect(await checkProjectPermit(args)).toBe(false);
+  });
+
+  test("revoked token is denied on the next check", async () => {
+    let active = true;
+    const projectId = uid();
+    server.use(db.get("AuthorizationToken", ({ request }) => {
+      const url = new URL(request.url);
+      expect(url.searchParams.get("projectId")).toBe("eq." + projectId);
+      expect(url.searchParams.get("project.isDeleted")).toBe("eq.false");
+      expect(url.searchParams.get("select")).toContain("Project!inner");
+      return json(active ? { token: "revocable-token" } : null);
+    }));
+    const args = { projectId, permit: "edit", authInfo: { type: "token", authToken: "revocable-token" }, postgrestClient: client } as const;
+    expect(await checkProjectPermit(args)).toBe(true);
+    active = false;
+    expect(await checkProjectPermit(args)).toBe(false);
+  });
+
+  test("owner authorization filters soft-deleted projects", async () => {
+    const projectId = uid();
+    server.use(
+      db.get("Project", ({ request }) => {
+        const url = new URL(request.url);
+        expect(url.searchParams.get("isDeleted")).toBe("eq.false");
+        expect(url.searchParams.get("id")).toBe("eq." + projectId);
+        return json(null);
+      }),
+      db.get("WorkspaceProjectAuthorization", () => json([]))
+    );
+    expect(await checkProjectPermit({ projectId, permit: "own", authInfo: { type: "user", userId: "former-owner" }, postgrestClient: client })).toBe(false);
+  });
+
+  test("a different user cannot reuse the owner's project permission", async () => {
+    const projectId = uid();
+    server.use(
+      db.get("Project", ({ request }) => json(new URL(request.url).searchParams.get("userId") === "eq.owner" ? { id: projectId } : null)),
+      db.get("WorkspaceProjectAuthorization", () => json([]))
+    );
+    const permit = (userId: string) => checkProjectPermit({ projectId, permit: "edit", authInfo: { type: "user", userId }, postgrestClient: client });
+    expect(await permit("owner")).toBe(true);
+    expect(await permit("unrelated-user")).toBe(false);
   });
 });
