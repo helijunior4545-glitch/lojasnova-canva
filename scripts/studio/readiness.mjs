@@ -5,7 +5,7 @@ export async function readinessStatus(env=process.env,fetcher=fetch) {
   const backend=await checkBackendStatus(env,fetcher);
   if(!backend.ok)return {ok:false,stage:"backend",code:backend.code};
   try {
-    const response=await fetcher("http://127.0.0.1:"+(env.PORT||"8000")+"/",{redirect:"manual",signal:AbortSignal.timeout(4000)});
+    const response=await fetcher("http://127.0.0.1:"+(env.PORT||"8000")+"/",{redirect:"manual",headers:{"sec-fetch-site":"same-origin","sec-fetch-dest":"document"},signal:AbortSignal.timeout(4000)});
     await response.body?.cancel();
     return {ok:response.status>=200&&response.status<400,stage:"http",code:response.status};
   }catch{return {ok:false,stage:"http",code:"unreachable"};}

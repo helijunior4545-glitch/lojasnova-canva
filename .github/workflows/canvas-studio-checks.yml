@@ -20,5 +20,6 @@ jobs:
           node-version: '22'
       - run: node --test scripts/studio/*.test.mjs
       - run: sh -n scripts/studio/migrate.sh
+      - run: bash -n scripts/studio/smoke-stack.sh
       - run: |
           for file in scripts/studio/*.mjs; do node --check "$file"; done

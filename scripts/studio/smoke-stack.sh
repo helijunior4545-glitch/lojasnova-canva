@@ -50,10 +50,5 @@ for i in $(seq 1 60); do
 done
 echo "Application readiness failed; container state:"
 docker inspect -f 'running={{.State.Running}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}}' "$app"
-# Only fixed application diagnostic messages; discard all other log lines.
-docker logs "$app" 2>&1 | grep -E '^\\[canvas\\] (Storage preparation failed; verify volume permissions and configuration|Runtime must use UID/GID 10001|Backend readiness failed; verify migration, grants and token)
-# Do not print raw application logs: they can include credential-bearing URLs.
-exit 1
- || true
-# Do not print raw application logs: they can include credential-bearing URLs.
+# No raw application logs; they may contain credentials.
 exit 1
