@@ -1,5 +1,5 @@
 FROM node:22-bookworm-slim AS build
-ENV COREPACK_HOME=/opt/corepack
+ENV COREPACK_HOME=/opt/corepack PRISMA_BINARY_TARGET='["native"]'
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates openssl python3 make g++ git && rm -rf /var/lib/apt/lists/*
 RUN corepack enable && corepack prepare pnpm@9.14.4 --activate
@@ -8,10 +8,12 @@ COPY . .
 RUN CANVAS_ISOLATED_BUILD=true node scripts/studio/prepare-core-build.mjs /app
 RUN pnpm install --frozen-lockfile
 RUN pnpm --filter=@webstudio-is/prisma-client generate
+# Resolve historical migration engines and clients during image build, not startup.
+RUN set -eu; for schema in packages/prisma-client/prisma/migrations/*/schema.prisma; do [ -f "$schema" ] || continue; pnpm --filter=@webstudio-is/prisma-client exec prisma generate --schema="/app/$schema"; done
 RUN CANVAS_STUDIO_BUILD=true pnpm --filter=@webstudio-is/builder build
 
 FROM node:22-bookworm-slim AS runtime
-ENV COREPACK_HOME=/opt/corepack COREPACK_ENABLE_NETWORK=0
+ENV COREPACK_HOME=/opt/corepack COREPACK_ENABLE_NETWORK=0 PRISMA_BINARY_TARGET='["native"]'
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates openssl && rm -rf /var/lib/apt/lists/* \
     && corepack enable \
     && groupadd -g 10001 canvas && useradd -u 10001 -g 10001 -m -s /usr/sbin/nologin canvas

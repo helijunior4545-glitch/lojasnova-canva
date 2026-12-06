@@ -21,9 +21,13 @@ for i in $(seq 1 60); do
   sleep 2
 done
 [[ "$ready" == true ]] || { echo "Database did not become ready"; exit 1; }
+echo "[smoke] Initializing SQL extensions"
 docker exec -i -e PGPASSWORD="$password" "$db" psql -h 127.0.0.1 -w -U supabase_admin -d canvas -v ON_ERROR_STOP=1 < apps/builder/backend/postgres/init.sql
 dburl="postgresql://supabase_admin:$password@db:5432/canvas"
+echo "[smoke] Applying migrations"
 docker run --rm --network "$net" -e DATABASE_URL="$dburl" -e DIRECT_URL="$dburl" --entrypoint sh "$image" scripts/studio/migrate.sh
+echo "[smoke] Checking migration ledger"
+docker exec -e PGPASSWORD="$password" "$db" psql -h 127.0.0.1 -w -U supabase_admin -d canvas -v ON_ERROR_STOP=1 -Atqc 'SELECT CASE WHEN count(*) > 0 AND count(*) FILTER (WHERE finished_at IS NULL AND rolled_back_at IS NULL) = 0 THEN 1 ELSE 0 END FROM public._prisma_migrations' | grep -qx 1
 docker exec -i -e PGPASSWORD="$password" "$db" psql -h 127.0.0.1 -w -U supabase_admin -d canvas -v ON_ERROR_STOP=1 < deploy/studio/roles.sql
 # These limited grants are for a disposable boot probe, not a production policy.
 docker exec -i -e PGPASSWORD="$password" "$db" psql -h 127.0.0.1 -w -U supabase_admin -d canvas -v ON_ERROR_STOP=1 -v pw="$restpassword" <<'SQL'
@@ -31,6 +35,7 @@ ALTER ROLE canvas_authenticator PASSWORD :'pw';
 GRANT SELECT ON public."UserProduct" TO canvas_api;
 SQL
 docker run -d --name "$rest" --network "$net" --network-alias postgrest -e PGRST_DB_URI="postgresql://canvas_authenticator:$restpassword@db:5432/canvas" -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=canvas_anonymous -e PGRST_JWT_SECRET="$signing" postgrest/postgrest:v12.2.12 >/dev/null
+echo "[smoke] Starting application"
 token="$(docker run --rm --entrypoint node -e CANVAS_POSTGREST_JWT_SECRET="$signing" "$image" scripts/studio/postgrest-token.mjs)"
 docker run -d --name "$app" --network "$net" -e DATABASE_URL="$dburl" -e DIRECT_URL="$dburl" -e POSTGREST_URL=http://postgrest:3000 -e POSTGREST_API_KEY="$token" -e AUTH_SECRET="$(openssl rand -hex 32)" -e AUTH_WS_CLIENT_SECRET="$(openssl rand -hex 32)" -e AUTH_WS_CLIENT_ID=canvas-smoke -e GH_CLIENT_ID=synthetic-ci -e GH_CLIENT_SECRET=synthetic-ci -e DEPLOYMENT_URL=https://canvas.example.org -e CANVAS_STORAGE_MODE=local -e CANVAS_DATA_DIR=/data/canvas -e CANVAS_REPLICAS=1 "$image" >/dev/null
 for i in $(seq 1 60); do
