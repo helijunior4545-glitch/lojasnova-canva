@@ -19,6 +19,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
 WORKDIR /app
 COPY --from=build --chown=10001:10001 /app /app
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=8000 DEPLOYMENT_ENVIRONMENT=production DEV_LOGIN=false HOME=/home/canvas NODE_OPTIONS=--conditions=webstudio
+RUN mkdir -p /data/canvas && chown 10001:10001 /data/canvas && chmod 700 /data/canvas
 USER 10001:10001
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 CMD ["node","scripts/studio/healthcheck.mjs"]

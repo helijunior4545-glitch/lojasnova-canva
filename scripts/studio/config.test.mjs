@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { validate } from "./config.mjs";
 import { issueToken } from "./postgrest-token.mjs";
 const valid = {
+  CANVAS_STORAGE_MODE:"local", CANVAS_DATA_DIR:"/data/canvas", CANVAS_REPLICAS:"1",
   NODE_ENV: "production", DEPLOYMENT_ENVIRONMENT: "production", DEV_LOGIN: "false",
   AUTH_SECRET: "synthetic-test-value-not-for-real-deployment-1",
   AUTH_WS_CLIENT_SECRET: "synthetic-test-value-not-for-real-deployment-2",

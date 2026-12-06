@@ -1,3 +1,4 @@
+import { validateStorage } from "./storage-policy.mjs";
 import { inspectServiceToken } from "./token-policy.mjs";
 // Standalone, dependency-free validation for Studio deployments.
 export function validate(env) {
@@ -48,5 +49,5 @@ export function validate(env) {
   const port = Number(env.PORT ?? "8000");
   if (!Number.isInteger(port) || port < 1024 || port > 65535) errors.push("PORT must be an unprivileged TCP port");
   if (env.HOST !== "0.0.0.0") errors.push("HOST must be 0.0.0.0");
-  return errors;
+  return [...errors, ...validateStorage(env)];
 }

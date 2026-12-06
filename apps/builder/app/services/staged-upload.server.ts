@@ -13,7 +13,9 @@ import { assertProjectBuildPermit as defaultAssertProjectBuildPermit } from "./p
 
 const stagedUploadExpiration = 60 * 60 * 1000;
 const authTokenHeader = "x-auth-token";
-const localUploadDirectory = path.join(process.cwd(), ".webstudio", "uploads");
+const localUploadDirectory = process.env.CANVAS_STORAGE_MODE === "local" && process.env.CANVAS_DATA_DIR
+  ? path.join(process.env.CANVAS_DATA_DIR, "uploads")
+  : path.join(process.cwd(), ".webstudio", "uploads");
 const s3Env = [
   "S3_ENDPOINT",
   "S3_REGION",

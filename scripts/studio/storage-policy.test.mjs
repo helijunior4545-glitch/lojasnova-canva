@@ -1,0 +1,14 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { validateStorage } from "./storage-policy.mjs";
+const local = {CANVAS_STORAGE_MODE:"local", CANVAS_DATA_DIR:"/data/canvas", CANVAS_REPLICAS:"1"};
+const s3 = {CANVAS_STORAGE_MODE:"s3", S3_ENDPOINT:"https://storage.example.org", S3_REGION:"test", S3_ACCESS_KEY_ID:"test", S3_SECRET_ACCESS_KEY:"test", S3_BUCKET:"canvas-test"};
+test("accepts explicit single-replica local storage",()=>assert.deepEqual(validateStorage(local),[]));
+test("accepts complete private S3 settings",()=>assert.deepEqual(validateStorage(s3),[]));
+test("rejects missing mode",()=>assert.ok(validateStorage({}).length));
+test("rejects multiple local replicas",()=>assert.ok(validateStorage({...local,CANVAS_REPLICAS:"2"}).length));
+test("rejects traversal and nonpersistent paths",()=>{for(const dir of ["/tmp/canvas","/data/../tmp","/data","relative"]) assert.ok(validateStorage({...local,CANVAS_DATA_DIR:dir}).length);});
+test("rejects mixed storage modes",()=>assert.ok(validateStorage({...local,S3_BUCKET:"canvas-test"}).length));
+test("rejects partial S3 settings",()=>assert.ok(validateStorage({...s3,S3_SECRET_ACCESS_KEY:""}).length));
+test("rejects insecure endpoint and public ACL",()=>{assert.ok(validateStorage({...s3,S3_ENDPOINT:"http://storage.example.org"}).length);assert.ok(validateStorage({...s3,S3_ACL:"public-read"}).length);});
+test("rejects invalid upload limits",()=>{for(const v of ["0","51","1.5","abc"]) assert.ok(validateStorage({...local,MAX_UPLOAD_SIZE:v}).length);});

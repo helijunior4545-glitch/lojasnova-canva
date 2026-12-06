@@ -31,7 +31,9 @@ export const createAssetClient = () => {
   } else {
     return createFsAssetObjectStore({
       maxUploadSize,
-      fileDirectory: path.join(process.cwd(), fileUploadPath),
+      fileDirectory: process.env.CANVAS_STORAGE_MODE === "local" && process.env.CANVAS_DATA_DIR
+        ? path.join(process.env.CANVAS_DATA_DIR, "assets")
+        : path.join(process.cwd(), fileUploadPath),
     });
   }
 };
