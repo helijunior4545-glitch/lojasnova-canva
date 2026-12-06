@@ -41,6 +41,17 @@ export function validate(env) {
   if (rest && ["localhost","127.0.0.1"].includes(rest.hostname)) errors.push("Configure the internal PostgREST service address");
   const origin = url("DEPLOYMENT_URL", ["https:"]);
   if (origin && (origin.pathname !== "/" || origin.search || origin.hash || origin.username || origin.password || env.DEPLOYMENT_URL.endsWith("/"))) errors.push("DEPLOYMENT_URL must be an HTTPS origin without trailing slash");
+  // Studio owns deployment. Never inherit the upstream hosting environment.
+  for (const name of ["VERCEL","VERCEL_ENV","VERCEL_URL","VERCEL_TOKEN"]) {
+    if (env[name]) errors.push(name + " must not be configured for Studio");
+  }
+  for (const name of ["DEPLOYMENT_URL","BUILD_ORIGIN","TRPC_SERVER_URL","PUBLISHER_ENDPOINT"]) {
+    if (!env[name]) continue;
+    try {
+      const host = new URL(env[name]).hostname.toLowerCase();
+      if (["webstudio.is","wstd.work","wstd.io","wstd.live","wstd.dev","vercel.app"].some(domain => host === domain || host.endsWith("." + domain))) errors.push(name + " must use independent Studio infrastructure");
+    } catch { errors.push(name + " is not a valid URL"); }
+  }
   const github = Boolean(env.GH_CLIENT_ID && env.GH_CLIENT_SECRET);
   const google = Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
   if (Boolean(env.GH_CLIENT_ID) !== Boolean(env.GH_CLIENT_SECRET)) errors.push("GitHub OAuth credentials must be paired");

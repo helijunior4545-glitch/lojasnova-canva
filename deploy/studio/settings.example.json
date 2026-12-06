@@ -7,7 +7,9 @@
     "type": "dockerfile",
     "path": "Dockerfile",
     "context": ".",
-    "blockedUntilLicenseResolution": true
+    "coreOnly": true,
+    "upstreamAnimationIncluded": false,
+    "validationRequired": true
   },
   "runtime": {
     "port": 8000,

@@ -27,3 +27,6 @@ test("does not echo credential values", () => assert.ok(!validate({...valid, AUT
 
 test("rejects shared authentication secrets", () => assert.ok(validate({...valid, AUTH_WS_CLIENT_SECRET:valid.AUTH_SECRET}).length));
 test("rejects signing secret in builder", () => assert.ok(validate({...valid, CANVAS_POSTGREST_JWT_SECRET:"not-for-builder"}).length));
+
+test("rejects inherited Vercel environment",()=>assert.ok(validate({...valid,VERCEL:"1"}).length));
+test("rejects upstream service origins",()=>{for(const name of ["DEPLOYMENT_URL","BUILD_ORIGIN","TRPC_SERVER_URL","PUBLISHER_ENDPOINT"]) assert.ok(validate({...valid,[name]:"https://publisher.webstudio.is"}).length);});
