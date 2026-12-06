@@ -1,0 +1,5 @@
+# V1.1-rc1 — static publication HTTP component and database smoke correction
+
+CI 47699553130 passed the image build and runtime identity verification but failed because the SQL initialization commands did not receive the password used by the successful TCP readiness probe. All subsequent psql commands now use the same explicit TCP host and PGPASSWORD with noninteractive mode. This is a targeted fix, not a validated migration result.
+
+The new static handler serves active artifacts through an injected trusted domain resolver. It rejects unknown hosts, unsupported methods and unsafe paths, validates content via the publication store, and supports HEAD and version activation. This module is not yet wired to a listening production service or DNS. A separate registrable, cookieless origin must be provisioned before serving untrusted user HTML/JS. The ingress must construct request URLs from validated host bindings, never arbitrary forwarded headers. No generator, verified domain registry, or deployment RPC is implemented here. Keep publishing disabled until these gates are complete.

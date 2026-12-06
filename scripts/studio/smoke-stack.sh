@@ -17,16 +17,16 @@ docker network create --internal "$net" >/dev/null
 docker run -d --name "$db" --network "$net" --network-alias db -e POSTGRES_DB=canvas -e POSTGRES_PASSWORD="$password" ghcr.io/supabase/postgres:15.8.1.085@sha256:af083ef64d0408c8f098ee6f5c364a59b26f36fbc0f3a334a62c5c1d57362e9b >/dev/null
 ready=false
 for i in $(seq 1 60); do
-  if docker exec -e PGPASSWORD="$password" "$db" psql -h 127.0.0.1 -U supabase_admin -d canvas -Atqc 'SELECT 1' >/dev/null 2>&1; then ready=true; break; fi
+  if docker exec -e PGPASSWORD="$password" "$db" psql -h 127.0.0.1 -w -U supabase_admin -d canvas -Atqc 'SELECT 1' >/dev/null 2>&1; then ready=true; break; fi
   sleep 2
 done
 [[ "$ready" == true ]] || { echo "Database did not become ready"; exit 1; }
-docker exec -i "$db" psql -U supabase_admin -d canvas -v ON_ERROR_STOP=1 < apps/builder/backend/postgres/init.sql
+docker exec -i -e PGPASSWORD="$password" "$db" psql -h 127.0.0.1 -w -U supabase_admin -d canvas -v ON_ERROR_STOP=1 < apps/builder/backend/postgres/init.sql
 dburl="postgresql://supabase_admin:$password@db:5432/canvas"
 docker run --rm --network "$net" -e DATABASE_URL="$dburl" -e DIRECT_URL="$dburl" --entrypoint sh "$image" scripts/studio/migrate.sh
-docker exec -i "$db" psql -U supabase_admin -d canvas -v ON_ERROR_STOP=1 < deploy/studio/roles.sql
+docker exec -i -e PGPASSWORD="$password" "$db" psql -h 127.0.0.1 -w -U supabase_admin -d canvas -v ON_ERROR_STOP=1 < deploy/studio/roles.sql
 # These limited grants are for a disposable boot probe, not a production policy.
-docker exec -i "$db" psql -U supabase_admin -d canvas -v ON_ERROR_STOP=1 -v pw="$restpassword" <<'SQL'
+docker exec -i -e PGPASSWORD="$password" "$db" psql -h 127.0.0.1 -w -U supabase_admin -d canvas -v ON_ERROR_STOP=1 -v pw="$restpassword" <<'SQL'
 ALTER ROLE canvas_authenticator PASSWORD :'pw';
 GRANT SELECT ON public."UserProduct" TO canvas_api;
 SQL
