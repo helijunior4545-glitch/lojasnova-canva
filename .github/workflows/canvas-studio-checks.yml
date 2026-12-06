@@ -21,5 +21,12 @@ jobs:
       - run: node --test scripts/studio/*.test.mjs
       - run: sh -n scripts/studio/migrate.sh
       - run: bash -n scripts/studio/smoke-stack.sh
+      - run: bash -n scripts/studio/stage-backend.sh
+      - name: Validate staging Compose without starting services
+        env:
+          CANVAS_DB_PASSWORD: synthetic-ci-only
+          CANVAS_POSTGREST_DATABASE_URL: postgresql://canvas_authenticator:synthetic-ci-only@db:5432/canvas
+          CANVAS_POSTGREST_JWT_SECRET: synthetic-ci-only-not-for-production-123456
+        run: docker compose -f deploy/studio/compose.backend.yaml config --quiet
       - run: |
           for file in scripts/studio/*.mjs; do node --check "$file"; done
