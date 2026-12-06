@@ -1,0 +1,62 @@
+{
+  "schema": "canvas-deployment-reference-v1",
+  "note": "Reference only; not an official Studio import schema",
+  "repository": "https://github.com/helijunior4545-glitch/lojasnova-canva",
+  "branch": "main",
+  "build": {
+    "type": "dockerfile",
+    "path": "Dockerfile",
+    "context": ".",
+    "blockedUntilLicenseResolution": true
+  },
+  "runtime": {
+    "port": 8000,
+    "healthPath": "/",
+    "user": "10001:10001",
+    "command": [
+      "node",
+      "scripts/studio/start.mjs"
+    ],
+    "replicas": 1,
+    "volume": {
+      "target": "/data/canvas",
+      "owner": "10001:10001"
+    },
+    "environment": {
+      "NODE_ENV": "production",
+      "DEPLOYMENT_ENVIRONMENT": "production",
+      "DEV_LOGIN": "false",
+      "HOST": "0.0.0.0",
+      "PORT": "8000",
+      "CANVAS_STORAGE_MODE": "local",
+      "CANVAS_DATA_DIR": "/data/canvas",
+      "CANVAS_REPLICAS": "1",
+      "MAX_UPLOAD_SIZE": "10"
+    }
+  },
+  "secrets": [
+    "DATABASE_URL",
+    "DIRECT_URL",
+    "POSTGREST_URL",
+    "POSTGREST_API_KEY",
+    "AUTH_SECRET",
+    "AUTH_WS_CLIENT_ID",
+    "AUTH_WS_CLIENT_SECRET",
+    "DEPLOYMENT_URL"
+  ],
+  "oauthAlternatives": [
+    [
+      "GH_CLIENT_ID",
+      "GH_CLIENT_SECRET"
+    ],
+    [
+      "GOOGLE_CLIENT_ID",
+      "GOOGLE_CLIENT_SECRET"
+    ]
+  ],
+  "migration": {
+    "automatic": false,
+    "command": "sh scripts/studio/migrate.sh"
+  },
+  "releaseApproved": false
+}

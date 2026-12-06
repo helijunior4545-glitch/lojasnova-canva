@@ -1,0 +1,10 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readiness } from "./readiness.mjs";
+import { issueToken } from "./postgrest-token.mjs";
+const env={PORT:"8000",POSTGREST_URL:"http://postgrest:3000",POSTGREST_API_KEY:issueToken("synthetic-test-signing-key-never-use-in-production")};
+test("requires backend and local HTTP readiness",async()=>{const calls=[];assert.equal(await readiness(env,async(url)=>{calls.push(String(url));return new Response(null,{status:200});}),true);assert.equal(calls.length,2);});
+test("stops on backend failure",async()=>{let n=0;assert.equal(await readiness(env,async()=>{n++;return new Response(null,{status:503});}),false);assert.equal(n,1);});
+test("rejects expired or invalid token before network",async()=>assert.equal(await readiness({...env,POSTGREST_API_KEY:"invalid"},async()=>{throw Error("unexpected call");}),false));
+test("rejects application failure",async()=>{let n=0;assert.equal(await readiness(env,async()=>new Response(null,{status:++n===1?200:500})),false);});
+test("handles network error",async()=>assert.equal(await readiness(env,async()=>{throw Error("offline");}),false));
