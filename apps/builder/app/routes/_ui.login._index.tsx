@@ -15,7 +15,7 @@ import {
   dashboardPath,
   isDashboard,
 } from "~/shared/router-utils";
-import { returnToCookie } from "~/services/cookie.server";
+import { returnToCookie, validateLoginReturnTo } from "~/services/cookie.server";
 import { ClientOnly } from "~/shared/client-only";
 import { lazy } from "react";
 import loginStyles from "~/auth/login.css?url";
@@ -74,7 +74,7 @@ export const loader = async ({
   const user = await findAuthenticatedUser(request);
 
   const url = new URL(request.url);
-  let returnTo = url.searchParams.get("returnTo");
+  let returnTo = validateLoginReturnTo(request, url.searchParams.get("returnTo"));
 
   if (user) {
     returnTo = returnTo ?? dashboardPath();

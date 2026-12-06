@@ -18,7 +18,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test scripts/studio/*.test.mjs
+      - run: node --experimental-strip-types --test scripts/studio/*.test.mjs
       - run: sh -n scripts/studio/migrate.sh
       - run: bash -n scripts/studio/smoke-stack.sh
       - run: bash -n scripts/studio/stage-backend.sh

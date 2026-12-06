@@ -44,14 +44,7 @@ const strategyCallback = async ({
     const user = await db.user.createOrLoginWithOAuth(context, profile);
     return { userId: user.id, createdAt: Date.now() };
   } catch (error) {
-    if (error instanceof Error) {
-      console.error({
-        error,
-        extras: {
-          loginMethod: AUTH_PROVIDERS.LOGIN_DEV,
-        },
-      });
-    }
+    console.error("OAuth account provisioning failed");
     throw error;
   }
 };

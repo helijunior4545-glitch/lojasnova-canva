@@ -1,5 +1,11 @@
 import { createCookie } from "@remix-run/node";
 import { compareUrls } from "~/shared/router-utils";
+import env from "~/env/env.server";
+import { safeLoginReturnTo } from "./login-return-to.server";
+
+export const validateLoginReturnTo = (request: Request, value: unknown) =>
+  safeLoginReturnTo(value, env.DEPLOYMENT_ENVIRONMENT === "production" && env.DEPLOYMENT_URL
+    ? env.DEPLOYMENT_URL : request.url);
 
 // https://developer.mozilla.org/en-US/docs/Web/Security/Practical_implementation_guides/Cookies#name
 export const returnToCookie = createCookie("__Host-_returnTo", {
@@ -16,10 +22,7 @@ export const returnToPath = async (
 ): Promise<string | null> => {
   const returnTo = await returnToCookie.parse(request.headers.get("Cookie"));
 
-  if (returnTo === null || typeof returnTo === "string") {
-    return returnTo;
-  }
-  return null;
+  return validateLoginReturnTo(request, returnTo);
 };
 
 export const isRedirectResponse = (response: Response) => {

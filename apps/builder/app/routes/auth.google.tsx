@@ -39,14 +39,9 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       return setNoStoreToRedirect(await clearReturnToCookie(request, error));
     }
 
-    const message = error instanceof Error ? error?.message : "unknown error";
+    const message = "Authentication failed. Please try again.";
 
-    console.error({
-      error,
-      extras: {
-        loginMethod: AUTH_PROVIDERS.LOGIN_GOOGLE,
-      },
-    });
+    console.error("OAuth authentication failed", AUTH_PROVIDERS.LOGIN_GOOGLE);
     return redirect(
       loginPath({
         error: AUTH_PROVIDERS.LOGIN_GOOGLE,

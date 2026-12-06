@@ -41,14 +41,12 @@ export const preventCrossOriginCookie = (
   }
 
   if (throwError) {
-    console.error(`Cross-origin request to ${request.url} blocked`, [
-      ...request.headers.entries(),
-    ]);
+    console.error("Cross-origin request blocked");
 
     // allow service calls
     throw json(
       {
-        message: `Cross-origin request to ${request.url}`,
+        message: "Cross-origin request blocked",
       },
       {
         status: 403,
