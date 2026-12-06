@@ -39,7 +39,7 @@ echo "[smoke] Starting application"
 token="$(docker run --rm --entrypoint node -e CANVAS_POSTGREST_JWT_SECRET="$signing" "$image" scripts/studio/postgrest-token.mjs)"
 docker run -d --name "$app" --network "$net" -e DATABASE_URL="$dburl" -e DIRECT_URL="$dburl" -e POSTGREST_URL=http://postgrest:3000 -e POSTGREST_API_KEY="$token" -e AUTH_SECRET="$(openssl rand -hex 32)" -e AUTH_WS_CLIENT_SECRET="$(openssl rand -hex 32)" -e AUTH_WS_CLIENT_ID=canvas-smoke -e GH_CLIENT_ID=synthetic-ci -e GH_CLIENT_SECRET=synthetic-ci -e DEPLOYMENT_URL=https://canvas.example.org -e CANVAS_STORAGE_MODE=local -e CANVAS_DATA_DIR=/data/canvas -e CANVAS_REPLICAS=1 "$image" >/dev/null
 for i in $(seq 1 60); do
-  if docker exec "$app" node scripts/studio/healthcheck.mjs; then
+  if docker exec "$app" node scripts/studio/healthcheck.mjs --diagnostic; then
     # A valid service token must work while anonymous access is denied.
     docker exec "$app" node -e 'fetch("http://postgrest:3000/UserProduct?select=userId&limit=0").then(r=>{if(r.ok)process.exitCode=1}).catch(()=>{process.exitCode=1})'
     echo "Disposable stack readiness passed"
@@ -48,6 +48,12 @@ for i in $(seq 1 60); do
   if [[ "$(docker inspect -f '{{.State.Running}}' "$app")" != true ]]; then break; fi
   sleep 3
 done
-echo "Application readiness failed; inspect isolated runtime"
+echo "Application readiness failed; container state:"
+docker inspect -f 'running={{.State.Running}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}}' "$app"
+# Only fixed application diagnostic messages; discard all other log lines.
+docker logs "$app" 2>&1 | grep -E '^\\[canvas\\] (Storage preparation failed; verify volume permissions and configuration|Runtime must use UID/GID 10001|Backend readiness failed; verify migration, grants and token)
+# Do not print raw application logs: they can include credential-bearing URLs.
+exit 1
+ || true
 # Do not print raw application logs: they can include credential-bearing URLs.
 exit 1

@@ -1,2 +1,4 @@
-import { readiness } from "./readiness.mjs";
-process.exit(await readiness() ? 0 : 1);
+import { readinessStatus } from "./readiness.mjs";
+const result=await readinessStatus();
+if(process.argv.includes("--diagnostic")) console.log(JSON.stringify(result));
+process.exit(result.ok?0:1);
