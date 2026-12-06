@@ -7,7 +7,7 @@ export const parseBuilderUrl = (urlStr: string) => {
   const fragments = url.host.split(".");
   // Regular expression to match the prefix, UUID, and any optional string after '-dot-'
   const re =
-    /^(?<prefix>[a-z-]+)(?<uuid>[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})(-dot-(?<branch>.*))?/;
+    /^(?<prefix>[a-z-]+)(?<uuid>[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})(-dot-(?<branch>[a-z0-9](?:[a-z0-9-]*[a-z0-9])?))?$/;
   const match = fragments[0].match(re);
 
   // Extract prefix, projectId (UUID), and branch (if exists)

@@ -61,5 +61,15 @@
     "automatic": false,
     "command": "sh scripts/studio/migrate.sh"
   },
-  "releaseApproved": false
+  "releaseApproved": false,
+  "ingress": {
+    "referenceOnly": true,
+    "dashboardOriginEnv": "DEPLOYMENT_URL",
+    "projectHostMode": "derived-from-existing-builder-routing",
+    "healthPath": "/healthz",
+    "requireHttps": true,
+    "requireWildcardCertificate": true,
+    "verifyCommand": "node --experimental-strip-types scripts/studio/ingress-plan.mjs --probe",
+    "publicAccessApproved": false
+  }
 }
