@@ -40,8 +40,8 @@ token="$(docker run --rm --entrypoint node -e CANVAS_POSTGREST_JWT_SECRET="$sign
 docker run -d --name "$app" --network "$net" -e DATABASE_URL="$dburl" -e DIRECT_URL="$dburl" -e POSTGREST_URL=http://postgrest:3000 -e POSTGREST_API_KEY="$token" -e AUTH_SECRET="$(openssl rand -hex 32)" -e AUTH_WS_CLIENT_SECRET="$(openssl rand -hex 32)" -e AUTH_WS_CLIENT_ID=canvas-smoke -e GH_CLIENT_ID=synthetic-ci -e GH_CLIENT_SECRET=synthetic-ci -e DEPLOYMENT_URL=https://canvas.example.org -e CANVAS_STORAGE_MODE=local -e CANVAS_DATA_DIR=/data/canvas -e CANVAS_REPLICAS=1 "$image" >/dev/null
 for i in $(seq 1 60); do
   if docker exec "$app" node scripts/studio/healthcheck.mjs --diagnostic; then
-    # A valid service token must work while anonymous access is denied.
-    docker exec "$app" node -e 'fetch("http://postgrest:3000/UserProduct?select=userId&limit=0").then(r=>{if(r.ok)process.exitCode=1}).catch(()=>{process.exitCode=1})'
+    # A valid service token must work; missing and invalid credentials must be explicitly rejected.
+    docker exec "$app" node scripts/studio/smoke-auth.mjs
     echo "Disposable stack readiness passed"
     exit 0
   fi
