@@ -42,6 +42,8 @@ for i in $(seq 1 60); do
   if docker exec "$app" node scripts/studio/healthcheck.mjs --diagnostic; then
     # A valid service token must work; missing and invalid credentials must be explicitly rejected.
     docker exec "$app" node scripts/studio/smoke-auth.mjs
+    # Probe the actual network listener from a separate disposable container.
+    docker run --rm --network "$net" --entrypoint node "$image" scripts/studio/smoke-http.mjs "http://$app:8000"
     echo "Disposable stack readiness passed"
     exit 0
   fi

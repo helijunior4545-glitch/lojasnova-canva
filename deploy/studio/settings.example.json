@@ -13,7 +13,7 @@
   },
   "runtime": {
     "port": 8000,
-    "healthPath": "/",
+    "healthPath": "/healthz",
     "user": "10001:10001",
     "command": [
       "node",
