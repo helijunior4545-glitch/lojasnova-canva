@@ -1,0 +1,24 @@
+name: Canvas Studio checks
+on:
+  push:
+    branches: [main]
+    paths: ['scripts/studio/**', 'Dockerfile', 'deploy/studio/**', '.github/workflows/canvas-studio-checks.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  configuration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          submodules: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test scripts/studio/*.test.mjs
+      - run: sh -n scripts/studio/migrate.sh
+      - run: |
+          for file in scripts/studio/*.mjs; do node --check "$file"; done
