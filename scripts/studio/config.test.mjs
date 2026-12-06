@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { validate } from "./config.mjs";
+import { issueToken } from "./postgrest-token.mjs";
 const valid = {
   NODE_ENV: "production", DEPLOYMENT_ENVIRONMENT: "production", DEV_LOGIN: "false",
   AUTH_SECRET: "synthetic-test-value-not-for-real-deployment-1",
@@ -8,7 +9,7 @@ const valid = {
   AUTH_WS_CLIENT_ID: "canvas-test",
   DATABASE_URL: "postgresql://canvas:synthetic-db-password@db/canvas",
   DIRECT_URL: "postgresql://canvas:synthetic-db-password@db/canvas",
-  POSTGREST_URL: "http://postgrest:3000", POSTGREST_API_KEY: "synthetic",
+  POSTGREST_URL: "http://postgrest:3000", POSTGREST_API_KEY: issueToken("synthetic-only-signing-secret-for-unit-testing"),
   DEPLOYMENT_URL: "https://canvas.example.org", GH_CLIENT_ID: "test",
   GH_CLIENT_SECRET: "test", HOST: "0.0.0.0", PORT: "8000",
 };
@@ -22,3 +23,6 @@ for (const [key,value] of Object.entries({
   HOST:"127.0.0.1", PORT:"80", NODE_TLS_REJECT_UNAUTHORIZED:"0"
 })) test("rejects unsafe "+key, () => assert.ok(validate({...valid,[key]:value}).length));
 test("does not echo credential values", () => assert.ok(!validate({...valid, AUTH_SECRET:"short-secret"}).join(" ").includes("short-secret")));
+
+test("rejects shared authentication secrets", () => assert.ok(validate({...valid, AUTH_WS_CLIENT_SECRET:valid.AUTH_SECRET}).length));
+test("rejects signing secret in builder", () => assert.ok(validate({...valid, CANVAS_POSTGREST_JWT_SECRET:"not-for-builder"}).length));

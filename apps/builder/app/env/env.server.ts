@@ -166,4 +166,13 @@ if (process.env.VERCEL !== undefined) {
   }
 }
 
+// Validate after resolving deployment environment, including Vercel defaults.
+if (env.DEPLOYMENT_ENVIRONMENT === "production") {
+  if (env.DEV_LOGIN === "true") throw new Error("Development login is forbidden in production");
+  if (!env.AUTH_SECRET || env.AUTH_SECRET.length < 32) throw new Error("A strong session secret is required in production");
+  if (env.AUTH_WS_CLIENT_ID === "12345" || env.AUTH_WS_CLIENT_SECRET.length < 32 || env.AUTH_SECRET === env.AUTH_WS_CLIENT_SECRET) {
+    throw new Error("Distinct production OAuth credentials are required");
+  }
+}
+
 export default env;

@@ -86,7 +86,7 @@ if (env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET) {
   authenticator.use(google, "google");
 }
 
-if (env.DEV_LOGIN === "true") {
+if (env.DEV_LOGIN === "true" && env.DEPLOYMENT_ENVIRONMENT !== "production" && process.env.NODE_ENV !== "production") {
   authenticator.use(
     new FormStrategy(async ({ form, request }) => {
       const secretValue = form.get("secret");

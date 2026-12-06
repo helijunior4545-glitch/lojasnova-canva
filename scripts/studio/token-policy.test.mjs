@@ -1,0 +1,11 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { issueToken } from "./postgrest-token.mjs";
+import { inspectServiceToken } from "./token-policy.mjs";
+const key = "synthetic-only-secret-for-unit-testing-012345";
+const now = 10000;
+test("accepts bounded service token",()=>assert.equal(inspectServiceToken(issueToken(key,now,600),now),true));
+test("rejects expired and nearly expired credentials",()=>{for(const t of [now+600,now+540]) assert.equal(inspectServiceToken(issueToken(key,now,600),t),false);});
+test("rejects future issue time",()=>assert.equal(inspectServiceToken(issueToken(key,now+100,600),now),false));
+test("rejects malformed input",()=>{for(const t of [undefined,"","abc.def.ghi","a".repeat(9000)]) assert.equal(inspectServiceToken(t,now),false);});
+test("rejects wrong role",()=>{const p=issueToken(key,now,600).split(".");p[1]=Buffer.from(JSON.stringify({role:"postgres",iat:now,exp:now+600})).toString("base64url");assert.equal(inspectServiceToken(p.join("."),now),false);});

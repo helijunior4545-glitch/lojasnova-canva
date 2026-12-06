@@ -1,3 +1,4 @@
+import { inspectServiceToken } from "./token-policy.mjs";
 // Standalone, dependency-free validation for Studio deployments.
 export function validate(env) {
   const errors = [];
@@ -33,6 +34,9 @@ export function validate(env) {
   }
   const rest = url("POSTGREST_URL", ["http:", "https:"]);
   requireValue("POSTGREST_API_KEY");
+  if (!inspectServiceToken(env.POSTGREST_API_KEY)) errors.push("POSTGREST_API_KEY must be a non-admin service JWT with sufficient remaining validity");
+  if (env.CANVAS_POSTGREST_JWT_SECRET) errors.push("JWT signing key must not be present in the builder");
+  if (env.AUTH_SECRET && env.AUTH_SECRET === env.AUTH_WS_CLIENT_SECRET) errors.push("Authentication secrets must be distinct");
   if (rest && ["localhost","127.0.0.1"].includes(rest.hostname)) errors.push("Configure the internal PostgREST service address");
   const origin = url("DEPLOYMENT_URL", ["https:"]);
   if (origin && (origin.pathname !== "/" || origin.search || origin.hash || origin.username || origin.password || env.DEPLOYMENT_URL.endsWith("/"))) errors.push("DEPLOYMENT_URL must be an HTTPS origin without trailing slash");
