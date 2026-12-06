@@ -33,3 +33,12 @@ Thanks to [Lost Pixel](https://www.lost-pixel.com/) for providing the visual tes
 
 - **Webstudio core** (all functionality in this repository) is free/open-source under AGPL-3.0-or-later.
 - **sdk-components-animation** package (optional) is proprietary. You must accept the Webstudio, Inc. EULA located in [sdk-components-animation/LICENSE](./packages/sdk-components-animation/LICENSE) before using it.
+
+
+## LojasNova Canvas — independent downstream project
+
+LojasNova Canvas is based on [Webstudio](https://github.com/webstudio-is/webstudio), originally developed by the Webstudio team and its contributors. This independent project is maintained by LojasNova and is not affiliated with or endorsed by Webstudio, Inc. The core remains licensed under AGPL-3.0-or-later; original notices and license terms remain in effect. The optional proprietary animation package is not authorized for commercial deployment by this notice.
+
+### Studio deployment status (V0.3)
+
+Deployment preparation only; not approved for public or production use. See [Studio deployment gates](docs/lojasnova-studio-deployment.md).
