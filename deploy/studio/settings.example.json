@@ -9,7 +9,10 @@
     "context": ".",
     "coreOnly": true,
     "upstreamAnimationIncluded": false,
-    "validationRequired": true
+    "validationRequired": true,
+    "sourceRevisionPolicy": "full SHA with successful Studio checks and core build",
+    "privateStagingGate": "node scripts/studio/release-gate.mjs <full-commit-sha>",
+    "imageRevisionLabel": "org.opencontainers.image.revision"
   },
   "runtime": {
     "port": 8000,

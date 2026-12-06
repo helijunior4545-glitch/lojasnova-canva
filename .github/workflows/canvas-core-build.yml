@@ -16,7 +16,9 @@ jobs:
           persist-credentials: false
           submodules: false
       - name: Build isolated core image
-        run: docker build --tag canvas-core:ci .
+        run: docker build --label "org.opencontainers.image.revision=$GITHUB_SHA" --tag canvas-core:ci .
+      - name: Verify image source revision
+        run: test "$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' canvas-core:ci)" = "$GITHUB_SHA"
       - name: Verify runtime user and absence of upstream animation source
         run: |
           docker run --rm --entrypoint sh canvas-core:ci -c 'test "$(id -u):$(id -g)" = 10001:10001 && test ! -d /app/packages/sdk-components-animation/src && test ! -d /app/packages/sdk-components-animation/private-src'
