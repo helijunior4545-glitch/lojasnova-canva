@@ -1,0 +1,5 @@
+# V1.1-rc2 — generator output ingestion
+
+The upstream CLI build command synchronizes a published build using buildId, origin and service token, then calls prebuild. The SSG template builds with vike build and vike prerender. The internal template uses workspace dependencies; the default SSG template refers to upstream placeholder package versions. A self-hosted worker must build using local workspace packages in an isolated execution environment; do not install arbitrary generated dependencies or send service credentials to generated code.
+
+The new importStaticBuild function consumes completed static output, rejects symlinks, hardlinks, hidden paths and oversized output, stages immutable artifacts, and leaves activation separate. The tests exercise generated-file ingestion through the existing HTTP handler. These use synthetic HTML fixtures, not actual CLI output. This is a bridge at the filesystem boundary, not a working generator invocation or deployed service. A real sandboxed CLI execution, verified project ownership, trusted domain registry, and authenticated deployment RPC remain required. Keep publication disabled.
