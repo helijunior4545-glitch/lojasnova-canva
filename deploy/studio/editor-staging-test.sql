@@ -22,13 +22,14 @@ BEGIN
       AND (has_function_privilege('canvas_api',p.oid,'EXECUTE') OR has_function_privilege('canvas_anonymous',p.oid,'EXECUTE')))
   THEN RAISE EXCEPTION 'Unexpected mutating RPC privilege'; END IF;
 END $$;
+-- Workspace.id and Project.workspaceId are UUID in the deployed migration schema.
 SET LOCAL ROLE canvas_api;
 INSERT INTO public."User" (id,email,username,provider)
 VALUES ('studio-smoke-user','studio-smoke@example.invalid','Studio Smoke','synthetic');
 INSERT INTO public."Workspace" (id,name,"userId","isDefault")
-VALUES ('studio-smoke-workspace','Smoke','studio-smoke-user',true);
+VALUES ('a81a0000-0000-4000-8000-000000000001','Smoke','studio-smoke-user',true);
 INSERT INTO public."Project" (id,title,domain,"userId","workspaceId",tags)
-VALUES ('studio-smoke-project','Smoke','studio-smoke-project','studio-smoke-user','studio-smoke-workspace',ARRAY[]::text[]);
+VALUES ('studio-smoke-project','Smoke','studio-smoke-project','studio-smoke-user','a81a0000-0000-4000-8000-000000000001',ARRAY[]::text[]);
 INSERT INTO public."Build" (id,"projectId",pages)
 VALUES ('studio-smoke-build','studio-smoke-project','{}');
 UPDATE public."Build" SET version=1 WHERE id='studio-smoke-build';

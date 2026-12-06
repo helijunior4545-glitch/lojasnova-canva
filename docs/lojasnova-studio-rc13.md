@@ -1,0 +1,3 @@
+# V1.1-rc13 — staging fixture correction
+
+CI runs 47703825445, 47704001462 and 47704186270 compiled the image successfully but failed in editor-staging-test.sql with PostgreSQL's invalid UUID error for studio-smoke-workspace. The workspace migration 20260312000000_workspaces defines Workspace.id and Project.workspaceId as UUID, despite the generated Prisma representation using String. Use a valid synthetic UUID for both references. Keep the transaction rollback and all privilege checks unchanged. The rc12 run also passed all 52 project authorization tests. This fixes the observed fixture failure only; subsequent smoke stages still require a successful new CI run. No production schema, grants or data were changed.
