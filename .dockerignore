@@ -8,3 +8,7 @@
 **/coverage
 **/private-src
 **/build
+
+# Exclude all proprietary package contents except the workspace manifest.
+packages/sdk-components-animation/**
+!packages/sdk-components-animation/package.json

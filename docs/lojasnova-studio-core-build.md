@@ -1,0 +1,5 @@
+# V1.0-beta — experimental core-only build
+
+The Docker build context excludes the separately licensed animation package source, private submodule and license file (the original license remains intact in the repository). The build generates an original empty workspace with the same dependency identity solely for frozen-lockfile compatibility. No animation implementation is provided. Existing projects using these components are unsupported in this candidate. The imported repository still contains upstream proprietary material; review distribution rights and repository history separately before commercial release. This is not a legal clearance.
+
+The new Canvas core build CI attempts the full Docker build and checks runtime UID and source exclusion. If direct named imports or generated export assumptions fail, they must be removed from the core call sites, not bypassed with proprietary code. The previous license acknowledgment build argument is no longer used for this core-only path. Do not expose the application until the build and full integration gates pass. Earlier documentation describing the acknowledgment gate is superseded for this experimental path only.

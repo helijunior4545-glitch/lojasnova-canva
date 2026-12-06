@@ -3,11 +3,8 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates openssl python3 make g++ git && rm -rf /var/lib/apt/lists/*
 RUN corepack enable && corepack prepare pnpm@9.14.4 --activate
 COPY . .
-# The upstream animation package has its own proprietary EULA.
-# Do not set this acknowledgment without documented authorization.
-ARG CANVAS_ANIMATION_LICENSE_APPROVED=false
-RUN test "$CANVAS_ANIMATION_LICENSE_APPROVED" = true || (echo 'Build blocked: resolve proprietary animation package rights first' >&2; exit 1)
-RUN test ! -e packages/sdk-components-animation/private-src/README.md
+# Build only with an empty, independently authored compatibility workspace.
+RUN CANVAS_ISOLATED_BUILD=true node scripts/studio/prepare-core-build.mjs /app
 RUN pnpm install --frozen-lockfile
 RUN pnpm --filter=@webstudio-is/prisma-client generate
 RUN CANVAS_STUDIO_BUILD=true pnpm --filter=@webstudio-is/builder build
