@@ -1,0 +1,5 @@
+# V1.0-rc2 — disposable runtime smoke gate
+
+The previous Studio configuration CI passed (47698997655); the earlier core image build passed (47698556816). This commit adds a separate startup gate to the core image workflow: initialize a fresh database, apply upstream migrations with explicit working directory, create restricted PostgREST roles, issue a short-lived token, start the built editor and verify authenticated backend and local HTTP readiness. The database, network and containers are discarded after the test. Credentials are randomly generated and only used for this run. No public ports or live database are used.
+
+The smoke test grants only read access to UserProduct; this is deliberately not a production authorization policy. It does not test OAuth round-trip, editor CRUD, preview origins, publishing, tenant isolation or production deployment. A redirect on the root endpoint is sufficient for HTTP readiness, not proof of editor functionality. Remaining production grants, license review, secret rotation and security testing are still required. 

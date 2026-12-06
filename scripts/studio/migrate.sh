@@ -2,6 +2,5 @@
 set -eu
 : "${DATABASE_URL:?DATABASE_URL required}"
 : "${DIRECT_URL:?DIRECT_URL required}"
-# Run exactly once per release, with database backup and a dedicated migration role.
-# Never reset a database from a deployment hook.
-exec pnpm --filter=./packages/prisma-client migrations migrate
+# Run exactly once per release, with backup and dedicated migration credentials.
+exec pnpm --filter=@webstudio-is/prisma-client migrations migrate --cwd ../../apps/builder

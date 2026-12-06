@@ -2,14 +2,14 @@ name: Canvas core build
 on:
   push:
     branches: [main]
-    paths: ['Dockerfile', '.dockerignore', 'scripts/studio/prepare-core-build.mjs', '.github/workflows/canvas-core-build.yml', 'apps/builder/**', 'packages/**']
+    paths: ['Dockerfile', '.dockerignore', 'scripts/studio/**', 'deploy/studio/**', '.github/workflows/canvas-core-build.yml', 'apps/builder/**', 'packages/**']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
         with:
@@ -20,3 +20,7 @@ jobs:
       - name: Verify runtime user and absence of upstream animation source
         run: |
           docker run --rm --entrypoint sh canvas-core:ci -c 'test "$(id -u):$(id -g)" = 10001:10001 && test ! -d /app/packages/sdk-components-animation/src && test ! -d /app/packages/sdk-components-animation/private-src'
+      - name: Disposable stack startup and migration smoke test
+        env:
+          CANVAS_DISPOSABLE_SMOKE: 'true'
+        run: bash scripts/studio/smoke-stack.sh canvas-core:ci
