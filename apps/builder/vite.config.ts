@@ -21,7 +21,7 @@ const hasPrivateFolders =
     ignore: ["**/node_modules/**"],
   }).length > 0;
 
-const conditions = hasPrivateFolders
+const conditions = hasPrivateFolders && process.env.CANVAS_STUDIO_BUILD !== "true"
   ? ["webstudio-private", "webstudio"]
   : ["webstudio"];
 
@@ -41,7 +41,7 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [
       remix({
-        presets: [vercelPreset()],
+        presets: process.env.CANVAS_STUDIO_BUILD === "true" ? [] : [vercelPreset()],
         future: {
           v3_lazyRouteDiscovery: false,
           v3_relativeSplatPath: false,

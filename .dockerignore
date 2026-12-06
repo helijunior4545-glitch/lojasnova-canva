@@ -1,0 +1,10 @@
+.git
+**/node_modules
+**/.env.local
+**/.env.*.local
+**/.env.production
+**/.env.development
+**/.env.test
+**/coverage
+**/private-src
+**/build
