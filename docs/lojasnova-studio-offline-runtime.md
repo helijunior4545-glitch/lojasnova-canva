@@ -1,0 +1,3 @@
+# V1.1-rc3 — offline runtime correction
+
+Run 47700285049 passed image compilation and database authentication, including extension initialization, but failed when Corepack attempted to download pnpm from npm on an intentionally isolated network. The build and runtime users had different cache locations. The Dockerfile now sets a shared absolute COREPACK_HOME, copies the preinstalled package manager from the build stage, disables Corepack network requests in runtime, and verifies pnpm under UID 10001 with networking disabled both at image build and CI runtime. No network restrictions are relaxed. The migration and editor startup remain unverified until the new smoke test passes. Generator execution is deferred until this runtime gate is resolved. 

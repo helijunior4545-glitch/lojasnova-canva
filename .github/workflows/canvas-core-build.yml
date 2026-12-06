@@ -20,6 +20,8 @@ jobs:
       - name: Verify runtime user and absence of upstream animation source
         run: |
           docker run --rm --entrypoint sh canvas-core:ci -c 'test "$(id -u):$(id -g)" = 10001:10001 && test ! -d /app/packages/sdk-components-animation/src && test ! -d /app/packages/sdk-components-animation/private-src'
+      - name: Verify offline package manager as runtime user
+        run: docker run --rm --network none --entrypoint sh canvas-core:ci -c 'test "$(pnpm --version)" = 9.14.4'
       - name: Disposable stack startup and migration smoke test
         env:
           CANVAS_DISPOSABLE_SMOKE: 'true'
