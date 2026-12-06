@@ -1,0 +1,34 @@
+# Dedicated staging backend. No public ports. Do not reuse production databases.
+services:
+  db:
+    image: ghcr.io/supabase/postgres:15.8.1.085@sha256:af083ef64d0408c8f098ee6f5c364a59b26f36fbc0f3a334a62c5c1d57362e9b
+    environment:
+      POSTGRES_DB: canvas
+      POSTGRES_PASSWORD: ${CANVAS_DB_PASSWORD:?required}
+    volumes:
+      - canvas-db:/var/lib/postgresql/data
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d canvas"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+  postgrest:
+    image: postgrest/postgrest:v12.2.12
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGRST_DB_URI: ${CANVAS_POSTGREST_DATABASE_URL:?required}
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: canvas_anonymous
+      PGRST_JWT_SECRET: ${CANVAS_POSTGREST_JWT_SECRET:?required}
+      PGRST_SERVER_PORT: 3000
+    networks: [backend]
+    restart: unless-stopped
+volumes:
+  canvas-db:
+networks:
+  backend:
+    internal: true
